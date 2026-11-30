@@ -449,7 +449,7 @@
             <div class="form-grid">
               <div class="form-group full"><label>Class Teacher's Remark</label><textarea id="remark-class" placeholder="Auto-generated based on performance..."></textarea></div>
               <div class="form-group full"><label>Head Teacher's Remark</label><textarea id="remark-head" placeholder="e.g. An outstanding performance. Keep up the wonderful effort…"></textarea></div>
-              <div class="form-group full"><label>Director's Remark</label><textarea id="remark-director" placeholder="e.g. Extremely proud of your consistent growth and character…"></textarea></div>
+              <div class="form-group full" style="display:none"><label>Director's Remark</label><textarea id="remark-director" placeholder="e.g. Extremely proud of your consistent growth and character…"></textarea></div>
             </div>
           </div>
         </div>
@@ -1241,19 +1241,21 @@ const AUTO_REMARK_BANK_DIRECTOR = {
     'We are delighted with this brilliant performance.'
   ]
 };
-function pickRemark(bank, avg) {
-  let band;
-  if (avg < 40) band = 'fail';
-  else if (avg < 50) band = 'average';
-  else if (avg < 60) band = 'good';
-  else if (avg < 70) band = 'veryGood';
-  else band = 'excellent';
-  const pool = bank[band];
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-function generateAutoComment(avg, studentName) { return pickRemark(AUTO_REMARK_BANK, avg); }
-function generateAutoHeadComment(avg, studentName) { return pickRemark(AUTO_REMARK_BANK_HEAD, avg); }
-function generateAutoDirectorComment(avg, studentName) { return pickRemark(AUTO_REMARK_BANK_DIRECTOR, avg); }
+const AR_COMMENTS={
+excellent:['أداء ممتاز، واصل التقدم.','أداء متميز، واصل السعي نحو التفوق.','نتيجة ممتازة، تدل على الاجتهاد والمثابرة.','أحسنت، حافظ على هذا المستوى.','إنجاز دراسي رائع، نتمنى لك مزيداً من النجاح.'],
+veryGood:['أداء جيد جداً، استمر في الاجتهاد.','نتيجة جيدة جداً، حافظ على مستواك.','جهد مشكور، واصل التقدم.','أنت تسير في الطريق الصحيح، فاستمر.','أداء يستحق الثناء، أحسنت.'],
+good:['أداء جيد، ولكن يمكنك تحقيق الأفضل.','تقدم دراسي جيد، حافظ على تركيزك.','نتيجة طيبة، واصل الاجتهاد.','أحسنت، مع مزيد من الجهد ستحقق نتائج أفضل.','لديك قدرات جيدة، فاستمر في تطويرها.'],
+average:['أداء متوسط، وتحتاج إلى بذل المزيد من الجهد.','يمكنك تحقيق نتائج أفضل إذا حسّنت تركيزك.','نتيجة مقبولة، اجتهد أكثر في الفصل القادم.','لديك فرصة للتحسن، فكن أكثر جدية في دراستك.','أكثر من التدريب والمراجعة لتحقيق نتائج أفضل.'],
+poor:['أداء ضعيف، وتحتاج إلى تحسين مستواك بشكل جاد.','عليك أن تجتهد أكثر في الفصل الدراسي القادم.','تحتاج إلى مزيد من الاهتمام والتركيز.','هذه النتيجة لا تعكس قدراتك الحقيقية، حاول مرة أخرى.','أنت بحاجة إلى مزيد من التدريب والمراجعة.'],
+veryPoor:['أداء ضعيف جداً، ويتطلب الأمر اهتماماً ومتابعة مستمرة.','يجب عليك بذل جهد أكبر لتحسين مستواك الدراسي.','تحتاج إلى مزيد من التركيز والجدية في الدراسة.','نرجو منك الاهتمام بدروسك والمواظبة على المراجعة.','لا تيأس، فبالاجتهاد والمثابرة يمكنك تحقيق النجاح.']};
+function arBand(avg){return avg>=70?'excellent':avg>=60?'veryGood':avg>=50?'good':avg>=40?'average':avg>=30?'poor':'veryPoor';}
+function nameHash(s){let x=0;for(const c of String(s||''))x=(x*31+c.charCodeAt(0))>>>0;return x;}
+function pickRemark(bank,avg,name,off){const p=AR_COMMENTS[arBand(+avg||0)];return p[(nameHash(name)+(off||0))%p.length];}
+function generateAutoComment(avg,name){return pickRemark(null,avg,name,0);}
+function generateAutoHeadComment(avg,name){return pickRemark(null,avg,name,2);}
+function generateAutoDirectorComment(avg,name){return pickRemark(null,avg,name,4);}
+// earlier auto-written English remarks are replaced; remarks a teacher typed by hand are kept
+function isOldAuto(v){try{return [AUTO_REMARK_BANK,AUTO_REMARK_BANK_HEAD,AUTO_REMARK_BANK_DIRECTOR].some(bk=>Object.values(bk).some(p=>p.includes(v)));}catch(e){return false;}}
 
 /* ═══ NAV ═══ */
 let _currentPage='dashboard';
@@ -1939,8 +1941,8 @@ const RC_AR_CSS=`
 .rc-subjects td,.rc-grading td,.rc-behavioral td{padding-top:2px;padding-bottom:2px}
 .rc-remark-row{display:block;margin-bottom:5px}
 .rc-remark-label{display:flex;justify-content:space-between;align-items:baseline;min-width:0;width:100%}
-.rc-remark-text{display:block;min-height:16px}
-.pw{width:186mm}
+.rc-remark-text{display:block;min-height:16px;font-family:Amiri,'Traditional Arabic','Noto Naskh Arabic',Arial,sans-serif;font-size:13px}
+.pw{width:186mm;height:252mm;overflow:hidden}
 .rc-sig-block{padding-top:18px}
 .rc-stamp-box{border-radius:50%;width:84px;height:84px}`;
 document.head.insertAdjacentHTML('beforeend','<style>'+RC_AR_CSS+'</style>');
@@ -1960,7 +1962,7 @@ function buildReportCardHTML(studentId, session, term, isPrint=false){
   const contact=[SCHOOL_INFO.email&&'Email: '+SCHOOL_INFO.email,SCHOOL_INFO.phone&&'Tel: '+SCHOOL_INFO.phone].filter(Boolean).join(' | ');
   const gAr=/^f/i.test(st.gender||'')?'أنثى':/^m/i.test(st.gender||'')?'ذكر':'';
   const PENDING='Scores not yet fully entered for this term — remark will generate once every subject is in.';
-  const rm=(en,ar,type,val,fn)=>`<div class="rc-remark-row"><span class="rc-remark-label">${en} <span class="ar">${ar}</span></span><span class="rc-remark-text" contenteditable="${!isPrint}" onblur="saveComment('${studentId}','${session}','${term}','${type}',this.innerText)" style="cursor:${isPrint?'default':'text'}">${esc(val||(isRecordComplete(r,studentId)?fn(avg,st.name):PENDING))}</span></div>`;
+  const rm=(en,ar,type,val,fn)=>`<div class="rc-remark-row"><span class="rc-remark-label">${en} <span class="ar">${ar}</span></span><span class="rc-remark-text" dir="auto" contenteditable="${!isPrint}" onblur="saveComment('${studentId}','${session}','${term}','${type}',this.innerText)" style="cursor:${isPrint?'default':'text'}">${esc((val&&!isOldAuto(val))?val:(isRecordComplete(r,studentId)?fn(avg,st.name):PENDING))}</span></div>`;
   return`
   <div class="rc-school-header"><div class="rc-logo-wrap">${schoolLogoDataURL?`<img src="${schoolLogoDataURL}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:'&#x1F393;'}</div><div style="flex:1">
     <div class="rc-school-name ar">${SCHOOL_INFO.nameAr||''}</div>
@@ -1999,7 +2001,6 @@ function buildReportCardHTML(studentId, session, term, isPrint=false){
   <div class="rc-remarks-section">
     ${rm('Class Teacher:','مدرس الفصل','class',r.remarkClass,generateAutoComment)}
     ${rm('Principal:','المدير','head',r.remarkHead,generateAutoHeadComment)}
-    ${rm('Director:','المشرف العام','director',r.remarkDirector,generateAutoDirectorComment)}
   </div>
   <div class="rc-footer">
     <div class="rc-qr"><div id="${qrId}" data-qrtext="${encodeURIComponent(qrData)}" style="width:70px;height:70px;"></div><div class="rc-qr-label">Verify with ABMA RESULTS</div></div>
@@ -2134,7 +2135,7 @@ function launchPrint(items){
         return `<div class="pw rc">${h}</div>`;
       }).join('');
 
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>${PRINT_CSS}${RC_AR_CSS}</style></head><body>${pagesHtml}<script>window.onload=function(){try{var H=Math.floor(259*3.7795);document.querySelectorAll('.pw').forEach(function(p){var x=p.scrollHeight;if(x>H)p.style.zoom=H/x;});}catch(e){}setTimeout(function(){window.print();},300);}<\/script></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>${PRINT_CSS}${RC_AR_CSS}</style></head><body>${pagesHtml}<script>function fit(){var H=Math.floor(246*3.7795);document.querySelectorAll('.pw').forEach(function(p){p.style.zoom='';var x=p.scrollHeight;if(x>H)p.style.zoom=H/x;});}window.onload=function(){var go=function(){try{fit();}catch(e){}setTimeout(function(){try{fit();}catch(e){}window.print();},400);};try{document.fonts.ready.then(go);}catch(e){go();}};<\/script></body></html>`;
       if(window.AndroidBridge && window.AndroidBridge.printHtml){
         window.AndroidBridge.printHtml(html);
         return;
