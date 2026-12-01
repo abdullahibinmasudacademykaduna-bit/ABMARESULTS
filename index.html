@@ -1942,9 +1942,21 @@ const RC_AR_CSS=`
 .rc-remark-row{display:block;margin-bottom:5px}
 .rc-remark-label{display:flex;justify-content:space-between;align-items:baseline;min-width:0;width:100%}
 .rc-remark-text{display:block;min-height:16px;font-family:Amiri,'Traditional Arabic','Noto Naskh Arabic',Arial,sans-serif;font-size:13px}
-.pw{width:186mm;height:252mm;overflow:hidden}
+.pw{width:186mm}
 .rc-sig-block{padding-top:18px}
-.rc-stamp-box{border-radius:50%;width:84px;height:84px}`;
+.rc-stamp-box{border-radius:50%;width:84px;height:84px}
+.tight .rc-school-header{padding-bottom:5px;margin-bottom:5px;gap:10px}
+.tight .rc-logo-wrap{width:50px;height:50px;font-size:20px}
+.tight .rc-school-name{font-size:17px}.tight .rc-school-name.ar{font-size:21px}
+.tight .rc-school-address,.tight .rc-motto{font-size:9.5px;line-height:1.2}
+.tight .rc-section-bar{padding:3px 10px;margin-bottom:5px;font-size:11px}
+.tight .rc-ig{margin-bottom:5px}.tight .rc-ib{padding:1px 6px}.tight .rc-ib .v{min-height:15px}
+.tight .rc-subjects td,.tight .rc-subjects th{padding-top:1px;padding-bottom:1px;font-size:10px}
+.tight .rc-sum{margin-bottom:5px}.tight .rc-sum .v{font-size:14px}
+.tight .rc-behavioral td,.tight .rc-grading td,.tight .rc-grading th{padding-top:1px;padding-bottom:1px;font-size:9.5px}
+.tight .rc-remark-row{margin-bottom:2px}.tight .rc-remark-text{font-size:11.5px;min-height:13px}
+.tight .rc-sig-block{padding-top:10px}.tight .rc-stamp-box{width:64px;height:64px;font-size:8px}
+.tight .rc-qr>div:first-child,.tight .rc-qr img{width:56px!important;height:56px!important}`;
 document.head.insertAdjacentHTML('beforeend','<style>'+RC_AR_CSS+'</style>');
 
 function buildReportCardHTML(studentId, session, term, isPrint=false){
@@ -1981,7 +1993,7 @@ function buildReportCardHTML(studentId, session, term, isPrint=false){
     ${box('Attendance','الحضور',esc(st.attendance),AR_DIG(st.attendance||''),3)}
   </div>
   <table class="rc-subjects"><thead><tr><th style="width:26%;text-align:left">Subjects</th><th>1st CA<span class="ar">${AR_DIG('20%')}</span></th><th>2nd CA<span class="ar">${AR_DIG('20%')}</span></th><th>Exam<span class="ar">${AR_DIG('60%')}</span></th><th>Total<span class="ar">المجموع</span></th><th>Grade<span class="ar">التقدير</span></th><th>Remarks<span class="ar">الملاحظات</span></th><th class="ar" style="width:20%">المادة</th></tr></thead>
-    <tbody>${r.subjects.map(s=>{const sp=subjParts(s.name);const sa=`<td class="sa ar">${esc(sp.ar)||arLk(AR_SUBJ,sp.en)}</td>`;return s.entered===false?`<tr><td>${esc(sp.en)}</td><td colspan="6" style="text-align:center;color:var(--slate);font-style:italic">Pending — not yet entered</td>${sa}</tr>`:`<tr><td>${esc(sp.en)}</td><td>${AR_DIG(s.ca1)}</td><td>${AR_DIG(s.ca2)}</td><td>${AR_DIG(s.exam)}</td><td style="font-weight:700">${AR_DIG(s.total)}</td><td class="${gradeClass(s.grade)} ar">${AR_GRADE[s.grade]||s.grade}</td><td>${esc(s.remark)} <span class="ar">${arLk(AR_REMARK,s.remark)}</span></td>${sa}</tr>`;}).join('')}</tbody>
+    <tbody>${r.subjects.map(s=>{const sp=subjParts(s.name);const sa=`<td class="sa ar">${esc(sp.ar)||arLk(AR_SUBJ,sp.en)}</td>`;return s.entered===false?`<tr><td>${esc(sp.en)}</td><td colspan="6" style="text-align:center;color:var(--slate);font-style:italic">Pending — not yet entered</td>${sa}</tr>`:`<tr><td>${esc(sp.en)}</td><td>${AR_DIG(s.ca1)}</td><td>${AR_DIG(s.ca2)}</td><td>${AR_DIG(s.exam)}</td><td style="font-weight:700">${AR_DIG(s.total)}</td><td class="${gradeClass(s.grade)} ar">${AR_GRADE[s.grade]||s.grade}</td><td class="ar">${arLk(AR_REMARK,s.remark)||esc(s.remark)}</td>${sa}</tr>`;}).join('')}</tbody>
   </table>
   <div class="rc-sum">
     <div><div class="kk ar">الترتيب</div><div class="v ar">${posText}</div><div class="ke">Position</div></div>
@@ -1995,8 +2007,8 @@ function buildReportCardHTML(studentId, session, term, isPrint=false){
   </div><div>
     <div class="rc-sub-bar">GRADING KEY | مفتاح التقدير</div>
     <table class="rc-grading"><thead><tr><th>Score<span class="ar">الدرجة</span></th><th>Grade<span class="ar">التقدير</span></th><th>Meaning<span class="ar">المعنى</span></th></tr></thead>
-    <tbody>${settings.gradingScale.map(g=>`<tr><td class="ar">${AR_DIG(g.min)}–${AR_DIG(g.max)}</td><td class="ar" style="font-weight:700">${AR_GRADE[g.grade]||g.grade}</td><td class="${g.grade==='F'?'rc-fail':''}">${g.remark} <span class="ar">${arLk(AR_REMARK,g.remark)}</span></td></tr>`).join('')}</tbody></table>
-    <div class="rc-rating-scale"><strong class="ar">٥</strong> Excellent ممتاز | <strong class="ar">٤</strong> Very Good جيد جداً | <strong class="ar">٣</strong> Good جيد | <strong class="ar">٢</strong> Fair مقبول | <strong class="ar">١</strong> Poor ضعيف</div>
+    <tbody>${settings.gradingScale.map(g=>`<tr><td class="ar">${AR_DIG(g.min)}–${AR_DIG(g.max)}</td><td class="ar" style="font-weight:700">${AR_GRADE[g.grade]||g.grade}</td><td class="ar ${g.grade==='F'?'rc-fail':''}">${arLk(AR_REMARK,g.remark)||g.remark}</td></tr>`).join('')}</tbody></table>
+    <div class="rc-rating-scale ar" style="text-align:center">٥ ممتاز &nbsp;|&nbsp; ٤ جيد جداً &nbsp;|&nbsp; ٣ جيد &nbsp;|&nbsp; ٢ مقبول &nbsp;|&nbsp; ١ ضعيف</div>
   </div></div>
   <div class="rc-remarks-section">
     ${rm('Class Teacher:','مدرس الفصل','class',r.remarkClass,generateAutoComment)}
@@ -2135,7 +2147,7 @@ function launchPrint(items){
         return `<div class="pw rc">${h}</div>`;
       }).join('');
 
-      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>${PRINT_CSS}${RC_AR_CSS}</style></head><body>${pagesHtml}<script>function fit(){var H=Math.floor(246*3.7795);document.querySelectorAll('.pw').forEach(function(p){p.style.zoom='';var x=p.scrollHeight;if(x>H)p.style.zoom=H/x;});}window.onload=function(){var go=function(){try{fit();}catch(e){}setTimeout(function(){try{fit();}catch(e){}window.print();},400);};try{document.fonts.ready.then(go);}catch(e){go();}};<\/script></body></html>`;
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet"><style>${PRINT_CSS}${RC_AR_CSS}</style></head><body>${pagesHtml}<script>function fit(){var H=Math.floor(244*3.7795);document.querySelectorAll('.pw').forEach(function(p){p.style.zoom='';if(p.querySelectorAll('.rc-subjects tbody tr').length>11)p.classList.add('tight');var x=p.scrollHeight;if(x>H)p.style.zoom=H/x;});}window.onload=function(){var go=function(){try{fit();}catch(e){}setTimeout(function(){try{fit();}catch(e){}window.print();},400);};try{document.fonts.ready.then(go);}catch(e){go();}};<\/script></body></html>`;
       if(window.AndroidBridge && window.AndroidBridge.printHtml){
         window.AndroidBridge.printHtml(html);
         return;
