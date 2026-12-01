@@ -1301,7 +1301,21 @@ function renderCurrentPage(){
 // Skips the two data-entry pages (enter-results, print-class) so an incoming
 // update from another device never wipes out scores someone is mid-typing —
 // those two just pick up fresh data next time the user navigates to them.
+function pruneStaleSubjects(){
+  // Make every saved result match what the student's class offers today:
+  // drop pending subjects the class doesn't take, add new ones as pending, follow the class order.
+  const key=n=>subjParts(n).en.trim().toLowerCase();
+  results.forEach(r=>{
+    if(!r||!Array.isArray(r.subjects)||!students.some(s=>s.id===r.studentId))return;
+    const exp=getSubjectsForStudent(r.studentId),byKey=new Map(),used=new Set(),out=[];
+    r.subjects.forEach(s=>{const k=key(s.name);if(!byKey.has(k)||s.entered!==false)byKey.set(k,s);});
+    exp.forEach(n=>{const k=key(n);if(used.has(k))return;used.add(k);const s=byKey.get(k);if(s){s.name=n;out.push(s);}else out.push({name:n,ca1:0,ca2:0,exam:0,total:0,grade:'',remark:'',entered:false});});
+    r.subjects.forEach(s=>{const k=key(s.name);if(!used.has(k)&&s.entered!==false){used.add(k);out.push(s);}});
+    r.subjects=out;
+  });
+}
 function refreshCurrentPageFromSnapshot(){
+  try{pruneStaleSubjects();}catch(e){}
   if(_currentPage==='enter-results'||_currentPage==='print-class') return;
   renderCurrentPage();
 }
