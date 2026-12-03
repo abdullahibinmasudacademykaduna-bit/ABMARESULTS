@@ -304,6 +304,7 @@
       <span class="sidebar-label">Reports</span>
       <div class="nav-item" data-roles="admin,principal,teacher" id="nav-view-results" onclick="navigate('results')"><span class="nav-icon">▤</span> View Results</div>
       <div class="nav-item" data-roles="admin,principal,teacher" onclick="navigate('ranking')"><span class="nav-icon">◆</span> Class Ranking</div>
+      <div class="nav-item" data-roles="admin,principal" onclick="navigate('master')"><span class="nav-icon">▦</span> Master Sheet</div>
       <div class="nav-item" data-roles="admin,principal,teacher" id="nav-print-class" onclick="navigate('print-class')"><span class="nav-icon">🖨</span> Print Class</div>
     </div>
     <div class="sidebar-divider"></div>
@@ -504,6 +505,22 @@
         <select id="ranking-subject-filter" onchange="renderRanking()" style="display:none"></select>
       </div>
       <div class="card"><div class="card-body" style="padding:0"><div id="ranking-table-container"></div></div></div>
+    </div>
+
+    <!-- MASTER SHEET -->
+    <div id="page-master" class="page">
+      <div class="page-header"><div><div class="page-title">Master Results Sheet</div><div class="page-sub">Every student, every subject, total and position for a class</div></div></div>
+      <div class="search-row">
+        <select id="master-session" onchange="renderMaster()"></select>
+        <select id="master-term" onchange="renderMaster()"><option>First Term</option><option>Second Term</option><option>Third Term</option></select>
+        <select id="master-class" onchange="renderMaster()"></select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn btn-gold" onclick="printMaster()">🖨 Print</button>
+        <button class="btn btn-outline" onclick="exportMasterCSV()">⬇ Export to Excel</button>
+      </div>
+      <div id="master-note" style="font-size:13px;color:var(--slate);margin-bottom:10px"></div>
+      <div class="card"><div class="card-body" style="padding:12px;overflow-x:auto"><div id="master-out"></div></div></div>
     </div>
 
     <!-- PRINT CLASS -->
@@ -967,7 +984,7 @@ function isFormTeacher(u){
 }
 // Returns true if this role is allowed on a given page; used to bounce
 // a role away from a page it shouldn't reach (e.g. typed/back-button nav).
-const PAGE_ROLES = {
+const PAGE_ROLES = {'master':['admin','principal'],
   dashboard:['admin','principal','teacher'], students:['admin','principal','teacher'],
   'enter-results':['admin','principal','teacher'], promotion:['admin','principal'],
   results:['admin','principal','teacher'], ranking:['admin','principal','teacher'],
@@ -1248,7 +1265,7 @@ good:['أداء جيد، ولكن يمكنك تحقيق الأفضل.','تقدم
 average:['أداء متوسط، وتحتاج إلى بذل المزيد من الجهد.','يمكنك تحقيق نتائج أفضل إذا حسّنت تركيزك.','نتيجة مقبولة، اجتهد أكثر في الفصل القادم.','لديك فرصة للتحسن، فكن أكثر جدية في دراستك.','أكثر من التدريب والمراجعة لتحقيق نتائج أفضل.'],
 poor:['أداء ضعيف، وتحتاج إلى تحسين مستواك بشكل جاد.','عليك أن تجتهد أكثر في الفصل الدراسي القادم.','تحتاج إلى مزيد من الاهتمام والتركيز.','هذه النتيجة لا تعكس قدراتك الحقيقية، حاول مرة أخرى.','أنت بحاجة إلى مزيد من التدريب والمراجعة.'],
 veryPoor:['أداء ضعيف جداً، ويتطلب الأمر اهتماماً ومتابعة مستمرة.','يجب عليك بذل جهد أكبر لتحسين مستواك الدراسي.','تحتاج إلى مزيد من التركيز والجدية في الدراسة.','نرجو منك الاهتمام بدروسك والمواظبة على المراجعة.','لا تيأس، فبالاجتهاد والمثابرة يمكنك تحقيق النجاح.']};
-function arBand(avg){return avg>=70?'excellent':avg>=60?'veryGood':avg>=50?'good':avg>=40?'average':avg>=30?'poor':'veryPoor';}
+function arBand(avg){return avg>=80?'excellent':avg>=70?'veryGood':avg>=60?'good':avg>=50?'average':avg>=40?'poor':'veryPoor';}
 function nameHash(s){let x=0;for(const c of String(s||''))x=(x*31+c.charCodeAt(0))>>>0;return x;}
 function pickRemark(bank,avg,name,off){const p=AR_COMMENTS[arBand(+avg||0)];return p[(nameHash(name)+(off||0))%p.length];}
 function generateAutoComment(avg,name){return pickRemark(null,avg,name,0);}
@@ -1294,6 +1311,7 @@ function renderCurrentPage(){
   if(page==='results')       {populateSessionFilter();renderResultsList();}
   if(page==='ranking')       {populateClassFilter();populateRankingSubjectFilter();renderRanking();}
   if(page==='print-class')   initPrintClass();
+  if(page==='master')        initMaster();
   if(page==='users')         renderUserList();
   if(page==='settings')      {loadSettings();renderClassConfig();}
 }
@@ -1918,6 +1936,111 @@ async function cfgSave(){
   });
   cfgDraft=null;renderClassConfig();toast('Classes & subjects saved.','success');
 }
+
+const MS_CSS=`
+.ms{font-family:'Alegreya Sans',Calibri,Arial,sans-serif;color:#111;min-width:max-content}
+.ms .ar{font-family:Amiri,'Traditional Arabic','Noto Naskh Arabic',serif}
+.ms-head{text-align:center;border-bottom:3px double #a8842f;padding-bottom:6px;margin-bottom:6px}
+.ms-head .n1{font-family:Amiri,serif;font-size:22px;color:#1b3a6b;line-height:1.3}.ms-head .n2{font-weight:700;font-size:15px}.ms-head .n3{font-size:11px}
+.ms-bar{display:flex;justify-content:space-between;gap:20px;background:#1b3a6b;color:#fff;padding:4px 10px;font-weight:700;font-size:12px;margin-bottom:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ms-info{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px}
+.ms table{border-collapse:collapse;width:100%;font-size:10px}
+.ms th,.ms td{border:1px solid #8f9bb0;padding:2px 3px;text-align:center}
+.ms th{background:#e8eef8;color:#1b3a6b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ms thead{display:table-header-group}.ms tr{page-break-inside:avoid}
+.ms td.nm{text-align:start;min-width:34mm}
+.ms th.sj{height:36mm;padding:2px 0;vertical-align:bottom}
+.ms .rv{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;margin:0 auto;font-size:9px}
+.ms .rv span{display:block}.ms .rv .ar{font-size:11px}
+.ms td.na{background:#eceff4}.ms td.lo{color:#b3261e}
+.ms tr.inc td{background:#fff6dc}
+.ms tr.st td{background:#eef3fb;font-weight:700}
+.ms .b{font-weight:700}
+.ms-sign{display:flex;justify-content:space-between;gap:70px;margin-top:30px;font-size:11px}
+.ms-sign div{flex:1;border-top:1px solid #111;text-align:center;padding-top:3px}
+.msp{page-break-after:always}.msp:last-child{page-break-after:auto}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+MS_CSS+'</style>');
+function classRanking(className,session,term){
+  const done=results.filter(x=>x.session===session&&x.term===term&&students.some(s=>s.id===x.studentId&&s.className===className)&&isRecordComplete(x,x.studentId)).sort((a,b)=>b.overallTotal-a.overallTotal);
+  const pos=new Map();
+  done.forEach((x,i)=>pos.set(x.studentId,i>0&&x.overallTotal===done[i-1].overallTotal?pos.get(done[i-1].studentId):i+1));
+  return {pos,count:students.filter(s=>s.className===className).length};
+}
+function msClasses(){return Object.keys(CLASS_OPTIONS).flatMap(l=>CLASS_OPTIONS[l]);}
+function initMaster(){
+  const sS=document.getElementById('master-session'),tS=document.getElementById('master-term'),cS=document.getElementById('master-class');
+  const ps=sS.value,pt=tS.value,pc=cS.value;
+  const ses=[...new Set(results.map(r=>r.session).filter(Boolean))].sort().reverse();
+  sS.innerHTML=ses.length?ses.map(s=>`<option>${s}</option>`).join(''):'<option value="">No results yet</option>';
+  cS.innerHTML='<option value="__all">All classes (one after another)</option>'+msClasses().map(c=>`<option value="${cfgQ(c)}">${cfgQ(c)}</option>`).join('');
+  if(ps&&ses.includes(ps))sS.value=ps;if(pt)tS.value=pt;if(pc)cS.value=pc;
+  renderMaster();
+}
+function masterModel(className,session,term){
+  const key=n=>subjParts(n).en.trim().toLowerCase();
+  const sts=students.filter(s=>s.className===className),recs=new Map(),cols=[],seen=new Set();
+  results.forEach(r=>{if(r.session===session&&r.term===term)recs.set(r.studentId,r);});
+  sts.forEach(s=>getSubjectsForStudent(s.id).forEach(n=>{const k=key(n);if(!seen.has(k)){seen.add(k);cols.push({k,name:n});}}));
+  const rk=classRanking(className,session,term);
+  const rows=sts.map(s=>{
+    const r=recs.get(s.id),off=new Set(getSubjectsForStudent(s.id).map(key));
+    const cells=cols.map(c=>{if(!off.has(c.k))return {na:true};const sb=r&&(r.subjects||[]).find(x=>key(x.name)===c.k&&x.entered!==false);return sb?{v:+sb.total||0}:{v:null};});
+    return {st:s,cells,complete:!!r&&isRecordComplete(r,s.id),pos:rk.pos.get(s.id)||null,total:r?r.overallTotal:null,avg:r?calcAvg(r):null};
+  });
+  rows.sort((a,b)=>(a.pos&&b.pos)?a.pos-b.pos:a.pos?-1:b.pos?1:a.st.name.localeCompare(b.st.name));
+  const stat=cols.map((c,i)=>{const v=rows.map(x=>x.cells[i].v).filter(x=>typeof x==='number');return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,max:Math.max(...v),min:Math.min(...v)}:null;});
+  return {cols,rows,stat,incomplete:rows.filter(x=>!x.complete).length};
+}
+function masterHTML(className,session,term){
+  const m=masterModel(className,session,term);
+  const head=m.cols.map(c=>{const p=subjParts(c.name),ar=p.ar||arLk(AR_SUBJ,p.en);return `<th class="sj"><div class="rv"><span>${esc(p.en)}</span>${ar?`<span class="ar">${esc(ar)}</span>`:''}</div></th>`;}).join('');
+  const body=m.rows.map((x,i)=>`<tr class="${x.complete?'':'inc'}"><td class="ar">${AR_DIG(i+1)}</td><td class="nm" dir="auto">${esc(x.st.name)}</td><td>${esc(x.st.regNum||'')}</td>`+x.cells.map(c=>c.na?'<td class="na"></td>':c.v==null?'<td>—</td>':`<td class="ar ${c.v<50?'lo':''}">${AR_DIG(c.v)}</td>`).join('')+`<td class="b ar">${x.total==null?'—':AR_DIG(x.total)}</td><td class="ar">${x.avg==null?'—':AR_DIG(x.avg+'%')}</td><td class="b ar">${x.pos?AR_DIG(x.pos):'—'}</td></tr>`).join('');
+  const sr=(lbAr,lbEn,fn)=>`<tr class="st"><td colspan="3">${lbEn} &nbsp;<span class="ar">${lbAr}</span></td>`+m.stat.map(s=>`<td class="ar">${s?AR_DIG(fn(s)):'—'}</td>`).join('')+'<td colspan="3"></td></tr>';
+  return `<div class="ms">
+    <div class="ms-head"><div class="n1">${SCHOOL_INFO.nameAr||''}</div><div class="n2">${SCHOOL_INFO.name}</div><div class="n3">${SCHOOL_INFO.address}</div></div>
+    <div class="ms-bar"><span>MASTER RESULTS SHEET — ${esc(term)} ${esc(session)}</span><span class="ar">كشف النتائج العام</span></div>
+    <div class="ms-info"><span><b>Class / الصف:</b> ${esc(className)}</span><span><b>Students / عدد الطلاب:</b> ${AR_DIG(m.rows.length)}</span><span>${m.incomplete?`Incomplete / غير مكتمل: ${AR_DIG(m.incomplete)}`:''}</span></div>
+    <table><thead><tr><th class="ar">ر<br>S/N</th><th>Name<br><span class="ar">الاسم</span></th><th>Reg. No.<br><span class="ar">رقم التسجيل</span></th>${head}<th>Total<br><span class="ar">المجموع</span></th><th>Average<br><span class="ar">المعدل</span></th><th>Position<br><span class="ar">الترتيب</span></th></tr></thead>
+    <tbody>${body}${sr('متوسط الصف','Class average',s=>(Math.round(s.avg*10)/10))}${sr('الأعلى','Highest',s=>s.max)}${sr('الأدنى','Lowest',s=>s.min)}</tbody></table>
+    <div class="ms-sign"><div>Class Teacher's Sign &nbsp;<span class="ar">توقيع مدرس الفصل</span></div><div>Principal's Sign &nbsp;<span class="ar">توقيع المدير</span></div></div>
+  </div>`;
+}
+function renderMaster(){
+  if(!currentUser||!['admin','principal'].includes(currentUser.role))return;
+  const ses=document.getElementById('master-session').value,term=document.getElementById('master-term').value,cls=document.getElementById('master-class').value;
+  const out=document.getElementById('master-out'),note=document.getElementById('master-note');
+  if(!ses){out.innerHTML='<div class="empty-state">No results have been saved yet.</div>';note.textContent='';return;}
+  const list=cls==='__all'?msClasses().filter(c=>students.some(s=>s.className===c)):[cls];
+  if(!list.length){out.innerHTML='<div class="empty-state">No students found.</div>';return;}
+  out.innerHTML=list.map(c=>`<div style="margin-bottom:28px">${masterHTML(c,ses,term)}</div>`).join('');
+  const inc=list.reduce((n,c)=>n+masterModel(c,ses,term).incomplete,0);
+  note.textContent=inc?`${inc} student(s) still have subjects not entered (highlighted). They get a position once every subject is in.`:'All students have complete results.';
+}
+function printHtmlDoc(html){
+  if(window.AndroidBridge&&window.AndroidBridge.printHtml){window.AndroidBridge.printHtml(html);return;}
+  const iframe=document.getElementById('print-frame'),url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  iframe.src=url;setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function printMaster(){
+  const ses=document.getElementById('master-session').value,term=document.getElementById('master-term').value,cls=document.getElementById('master-class').value;
+  if(!ses){toast('No results to print yet.','error');return;}
+  const list=cls==='__all'?msClasses().filter(c=>students.some(s=>s.className===c)):[cls];
+  const body=list.map(c=>`<section class="msp">${masterHTML(c,ses,term)}</section>`).join('');
+  printHtmlDoc(`<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet"><style>@page{size:A4 landscape;margin:8mm}body{margin:0}${MS_CSS}.ms{min-width:0}</style></head><body>${body}<script>window.onload=function(){var go=function(){setTimeout(function(){window.print();},400);};try{document.fonts.ready.then(go);}catch(e){go();}};<\/script></body></html>`);
+}
+function exportMasterCSV(){
+  const ses=document.getElementById('master-session').value,term=document.getElementById('master-term').value,cls=document.getElementById('master-class').value;
+  if(!ses){toast('No results to export yet.','error');return;}
+  const list=cls==='__all'?msClasses().filter(c=>students.some(s=>s.className===c)):[cls];
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';let out=[];
+  list.forEach(c=>{const m=masterModel(c,ses,term);
+    out.push([q('Class: '+c),q(term+' '+ses)].join(','));
+    out.push(['S/N','Name','Reg. No.',...m.cols.map(x=>x.name),'Total','Average','Position'].map(q).join(','));
+    m.rows.forEach((x,i)=>out.push([i+1,x.st.name,x.st.regNum||'',...x.cells.map(c=>c.na?'':c.v==null?'-':c.v),x.total==null?'':x.total,x.avg==null?'':x.avg,x.pos||'-'].map(q).join(',')));
+    out.push('');});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='ABMA-master-sheet-'+(cls==='__all'?'all-classes':cls)+'-'+term+'-'+ses.replace('/','-')+'.csv';a.click();
+}
 function subjParts(n){const p=String(n||'').split('|');return {en:(p[0]||'').trim(),ar:p.slice(1).join('|').trim()};}
 function subjJoin(en,ar){en=(en||'').trim();ar=(ar||'').trim();return en?(ar?en+' | '+ar:en):ar;}
 const AR_DIG=v=>String(v).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]).replace(/\./g,'٫').replace(/%/g,'٪');
@@ -1958,7 +2081,7 @@ const RC_AR_CSS=`
 .rc-remark-text{display:block;min-height:16px;font-family:Amiri,'Traditional Arabic','Noto Naskh Arabic',Arial,sans-serif;font-size:13px}
 .pw{width:186mm}
 .rc-sig-block{padding-top:18px}
-.rc-stamp-box{border-radius:50%;width:84px;height:84px}
+.rc-stamp-box{border-radius:50%;width:84px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.35;letter-spacing:0;padding:0}.rc-stamp-box>div{width:100%;text-align:center;letter-spacing:0}
 .tight .rc-school-header{padding-bottom:5px;margin-bottom:5px;gap:10px}
 .tight .rc-logo-wrap{width:50px;height:50px;font-size:20px}
 .tight .rc-school-name{font-size:17px}.tight .rc-school-name.ar{font-size:21px}
@@ -1977,8 +2100,7 @@ function buildReportCardHTML(studentId, session, term, isPrint=false){
   const st=students.find(s=>s.id===studentId),r=results.find(r=>r.studentId===studentId && r.session===session && r.term===term);
   if(!st||!r)return'<div class="empty-state">No results found for this session/term</div>';
   const avg=calcAvg(r),enteredCount=(r.subjects||[]).filter(s=>s.entered!==false).length,overallMax=enteredCount*100;
-  let posText='—';
-  if(r.classSize&&r.classSize>0){const cR=results.filter(x=>{const s=students.find(s=>s.id===x.studentId);return s&&s.className===st.className && x.session===session && x.term===term;}).sort((a,b)=>b.overallTotal-a.overallTotal);posText=arPos(cR.findIndex(x=>x.studentId===studentId)+1,r.classSize);}
+  const rk=classRanking(st.className,session,term),pp=rk.pos.get(studentId),posText=pp?arPos(pp,rk.count):'—';
   const qrId=`qr-${studentId}-${Date.now()}`;
   const asc=v=>String(v==null?'':v).replace(/[^\x20-\x7E]/g,'');
   const qrData=['ABMA',asc(st.regNum),asc(session),asc(term),avg].join('|');
@@ -2012,8 +2134,8 @@ function buildReportCardHTML(studentId, session, term, isPrint=false){
   <div class="rc-sum">
     <div><div class="kk ar">الترتيب</div><div class="v ar">${posText}</div><div class="ke">Position</div></div>
     <div><div class="kk ar">المعدل</div><div class="v ar">${AR_DIG(avg+'%')}</div><div class="ke">Average</div></div>
-    <div><div class="kk ar">مجموع الدرجات المحصلة</div><div class="v ar">${AR_DIG(r.overallTotal)}</div><div class="ke">Total obtained</div></div>
-    <div><div class="kk ar">مجموع الدرجات الكلية</div><div class="v ar">${AR_DIG(overallMax)}</div><div class="ke">Total obtainable</div></div>
+    <div><div class="kk ar">مجموع الدرجات الكلية</div><div class="v ar">${AR_DIG((r.subjects||[]).length*100)}</div><div class="ke">Total Score</div></div>
+    <div><div class="kk ar">الدرجات المحصلة</div><div class="v ar">${AR_DIG(r.overallTotal)}</div><div class="ke">Score Obtained</div></div>
   </div>
   <div class="rc-bottom-grid"><div>
     <div class="rc-sub-bar">AFFECTIVE TRAITS &amp; BEHAVIOUR | المجال الوجداني</div>
