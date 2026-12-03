@@ -756,7 +756,7 @@ const SCHOOL_INFO = {
   name: "ABDULLAHI BIN MAS'UD ACADEMY KADUNA",
   nameAr: "أكاديمية عبدالله بن مسعود كدونا",
   address: "NO 11 DAURA ROAD KURMIN MASHI KADUNA",
-  email: "",
+  email: "abdullahibinmasudacademykaduna@gmail.com",
   phone: "",
   motto: "KNOWLEDGE, DISCIPLINE & EXCELLENCE",
   /* ── LOGO PATH ──────────────────────────────────────────────────────
@@ -1048,7 +1048,7 @@ const DEFAULT_SUBJECTS=['Mathematics','English Language','Basic Science & Techno
 // ── Section subjects (stored separately, never touches existing data) ──
 let sectionSubjects = {
   nursery:   ['Numeracy','Literacy','Basic Science','Social Habits','Rhymes & Phonics','Drawing & Colouring','Physical & Health Education'],
-  primary:   ['Mathematics','English Language','Basic Science & Technology','Social Studies','Agricultural Science','Home Economics','Christian Religious Studies (CRS)','Civic Education','Computer Studies (ICT)'],
+  primary:   ['Mathematics','English Language','Basic Science & Technology','Social Studies','Agricultural Science','Home Economics','Religious Studies (CRS)','Civic Education','Computer Studies (ICT)'],
   secondary: ['Mathematics','English Language','Biology','Chemistry','Physics','Economics','Government','Literature in English','Geography','Further Mathematics']
 };
 function saveSectionSubjects(){ db.collection('appData').doc('sectionSubjects').set(sectionSubjects).catch(err=>toast('Could not save: '+err.message,'error')); }
